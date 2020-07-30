@@ -1,4 +1,4 @@
-##To create ad-hoc images:##
+**To create ad-hoc images:**
 
 1. Create a new branch matching the tag of the image you want to push to GCR
 2. Copy the Docker file and CI file to the branch. The CI file can be used as is without any changes
