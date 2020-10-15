@@ -1,49 +1,11 @@
-image: docker:19.03.10
-services:
-  - docker:dind
-variables:
-  DOCKER_DRIVER: overlay
-before_script:
-  # Install CA certs, openssl to https downloads, python for gcloud sdk
-  - apk add --update make ca-certificates openssl python
-  - update-ca-certificates
-  # Write our GCP service account private key into a file
-  - echo $GCLOUD_SERVICE_KEY > ${HOME}/gcloud-service-key.json
-  # Download and install Google Cloud SDK
-  - wget https://dl.google.com/dl/cloudsdk/release/google-cloud-sdk.tar.gz
-  - tar zxvf google-cloud-sdk.tar.gz && ./google-cloud-sdk/install.sh --usage-reporting=false --path-update=true
-  - google-cloud-sdk/bin/gcloud --quiet components update
-  - google-cloud-sdk/bin/gcloud auth activate-service-account --key-file ${HOME}/gcloud-service-key.json
-  - docker login -u _json_key --password-stdin https://gcr.io < ${HOME}/gcloud-service-key.json
+image: google/cloud-sdk:alpine
 
-
-stages:
-  - build
-  - push
-
-# Use this if your GitLab runner does not use socket binding
-# services:
-#   - docker:dind
-
-Build:
+build_image:
   stage: build
   script:
-    - docker build -t gcr.io/kodekloud/"$CI_PROJECT_NAME":"$CI_COMMIT_REF_NAME"_"$CI_COMMIT_SHA" .
-    - docker push gcr.io/kodekloud/"$CI_PROJECT_NAME":"$CI_COMMIT_REF_NAME"_"$CI_COMMIT_SHA"
-
-# Here, the goal is to tag the "master" branch as "latest"
-Push latest:
-  variables:
-    # We are just playing with Docker here. 
-    # We do not need GitLab to clone the source code.
-    GIT_STRATEGY: none
-  stage: push
-  script:
-    # Because we have no guarantee that this job will be picked up by the same runner 
-    # that built the image in the previous step, we pull it again locally
-    - docker pull gcr.io/kodekloud/"$CI_PROJECT_NAME":"$CI_COMMIT_REF_NAME"_"$CI_COMMIT_SHA" 
-    # Then we tag it "latest"
-    - docker tag gcr.io/kodekloud/"$CI_PROJECT_NAME":"$CI_COMMIT_REF_NAME"_"$CI_COMMIT_SHA"  gcr.io/kodekloud/"$CI_PROJECT_NAME":$CI_COMMIT_REF_NAME
-    # Annnd we push it.
-    - docker push gcr.io/kodekloud/"$CI_PROJECT_NAME":$CI_COMMIT_REF_NAME
-
+  - echo $SERVICE_ACCOUNT > /tmp/$CI_PIPELINE_ID.json
+  - gcloud auth activate-service-account --key-file /tmp/$CI_PIPELINE_ID.json
+#  - apk add gettext
+#  - DOLLAR='$' envsubst < app.yaml.template  > app.yaml
+  - gcloud config set project $PROJECT_ID
+  - gcloud builds submit . --config=cloudbuild.yaml --substitutions=_DB_CREDS=$DB_CREDS
