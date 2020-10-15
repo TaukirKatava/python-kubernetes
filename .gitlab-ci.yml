@@ -1,11 +1,23 @@
-image: google/cloud-sdk:alpine
+image: docker:latest
 
-build_image:
+services:
+  - docker:dind
+
+stages:
+  - build
+
+before_script:
+  # Login to Google Container Registry
+  - base64 -d $GCLOUD_SERVICE_KEY | docker login -u _json_key --password-stdin https://gcr.io
+  # Login to Gitlab container Registry
+  - echo $CI_JOB_TOKEN | docker login -u gitlab-ci-token $CI_REGISTRY --password-stdin
+
+build:
   stage: build
   script:
-  - echo $GCLOUD_SERVICE_KEY > /tmp/$CI_PIPELINE_ID.json
-  - gcloud auth activate-service-account --key-file /tmp/$CI_PIPELINE_ID.json
-#  - apk add gettext
-#  - DOLLAR='$' envsubst < app.yaml.template  > app.yaml
-  - gcloud config set project $PROJECT_ID
-  - gcloud builds submit . --config=cloudbuild.yaml --substitutions=_BRANCH_NAME=$BRANCH_NAME
+    # Build and tag image for both GCR and Gitlab registries
+    - docker build --cache-from -t gcr.io/$PROJECT_ID/$CI_PROJECT_NAMESPACE/$CI_PROJECT_NAME:latest -t $CI_REGISTRY_IMAGE:latest .
+    # Push image to GCR
+    - docker push gcr.io/$PROJECT_ID/$CI_PROJECT_NAMESPACE/$CI_PROJECT_NAME:latest
+    # Push image to Gitlab registry
+    - docker push $CI_REGISTRY_IMAGE:latest
