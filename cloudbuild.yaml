@@ -1,8 +1,0 @@
-# File: cloudbuild.yaml
-steps:
-    # build the container image
-  - name: 'gcr.io/cloud-builders/docker'
-    args: [ 'build', '-t', 'gcr.io/kodekloud/${_BRANCH_NAME}', '.' ]
-    # push the container image
-  - name: 'gcr.io/cloud-builders/docker'
-    args: [ 'push', 'gcr.io/kodekloud/${_BRANCH_NAME}']
