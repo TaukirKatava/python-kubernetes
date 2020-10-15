@@ -8,4 +8,4 @@ build_image:
 #  - apk add gettext
 #  - DOLLAR='$' envsubst < app.yaml.template  > app.yaml
   - gcloud config set project $PROJECT_ID
-  - gcloud builds submit . --config=cloudbuild.yaml --substitutions=_DB_CREDS=$DB_CREDS
+  - gcloud builds submit . --config=cloudbuild.yaml --substitutions=_BRANCH_NAME=$BRANCH_NAME
