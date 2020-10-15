@@ -3,7 +3,7 @@ image: google/cloud-sdk:alpine
 build_image:
   stage: build
   script:
-  - echo $SERVICE_ACCOUNT > /tmp/$CI_PIPELINE_ID.json
+  - echo $GCLOUD_SERVICE_KEY > /tmp/$CI_PIPELINE_ID.json
   - gcloud auth activate-service-account --key-file /tmp/$CI_PIPELINE_ID.json
 #  - apk add gettext
 #  - DOLLAR='$' envsubst < app.yaml.template  > app.yaml
