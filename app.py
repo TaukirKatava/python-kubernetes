@@ -19,6 +19,9 @@ def test():
     global SA_TOKEN
     json_data = request.get_json(silent=True)
 
+    print("json_data")
+    print(json_data)
+
     SA_TOKEN = "token" in json_data and json_data["token"] or SA_TOKEN_FROM_PATH
 
     print("SA_TOKEN=" + str(SA_TOKEN))
